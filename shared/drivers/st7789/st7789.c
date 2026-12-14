@@ -26,6 +26,8 @@
 
 #include "st7789.h"
 
+#include "raytopi_interface.h"
+
 #include <limits.h>
 #include <stdio.h>
 
@@ -97,6 +99,9 @@ static uint8_t CS;
 static uint8_t PWM;
 static uint8_t MOSI;
 static uint8_t SCK;
+
+static uint16_t currentWidth;
+static uint16_t currentHeight;
 
 void ForceST7789Reset(uint8_t resetPin)
 {
@@ -244,6 +249,9 @@ void LockDMA()
 
 void ResizeWindowST7789(uint16_t width, uint16_t height, bool circular)
 {
+    currentWidth = width;
+    currentHeight = height;
+
     // Setup the bus boundaries.
     // OpenGL draws its coordinates bottom to top instead of top to bottom so we need to override some stuff in here.
     uint8_t madctl;
@@ -327,6 +335,8 @@ void CommandClearBlack() {
 
 void InitST7789(uint16_t width, uint16_t height, uint8_t mosi, uint8_t dc, uint8_t sck, uint8_t pwm, uint8_t cs, bool circular)
 {
+    currentWidth = width;
+    currentHeight = height;
     DC = dc;
     SCK = sck;
     MOSI = mosi;
@@ -446,12 +456,6 @@ void SendBufferST7789(int width, int height, const uint16_t* buffer)
 #else
     // Non-DMA path: use CommandSPIBlocking16 for byte-swapped RGB565 transmission
     CommandSPIBlocking16(RAMWR, word_count, buffer);
-
-    // uint16_t incomingColourRGB565 = ((uint16_t*)buffer)[0];
-    // uint8_t r = (incomingColourRGB565 >> 11) & 0x1F;
-    // uint8_t g = (incomingColourRGB565 >> 5) & 0x3F;
-    // uint8_t b = incomingColourRGB565 & 0x1F;
-    // printf("[ST7789] incoming colour is R: %d, G: %d, B: %d\n", r, g, b);
 #endif
 }
 
@@ -471,4 +475,9 @@ void CleanupST7789(void)
     CommandNoString(SLPIN);
 
     printf("[ST7789] Screen, SPI and DMA destroyed.");
+}
+
+void DisplayImage(const void* imageData)
+{
+    SendBufferST7789(currentWidth, currentHeight, (const uint16_t*)imageData);
 }

@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.25)
 
 set(CMAKE_C_STANDARD 11)
-# If you wish
-#set(CMAKE_CXX_STANDARD 17)
-#set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Needed to cease SFE errors with stdbool missing when it shouldn't be required.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # For performance and binary size, we use this as default.  Use Debug manually if you want to use a Debug Module (external hardware required)
 set(CMAKE_BUILD_TYPE Release)
@@ -36,6 +36,7 @@ elseif (PICO_PLATFORM STREQUAL "rp2040")
 endif()
 
 option(BUILD_EXAMPLE "Build the main example that demonstrates everything possible." ON)
+option(BUILD_EXAMPLE_LIGHT "Build the Image API only example which shows the Arduino GFX competitor inside Raylib's Image API." ON)
 option(USE_USB_CONSOLE_OUT "Wait until the USB is connected before going forward with InitWindow()" OFF)
 option(OVERCLOCK "Overclock the RP2350 to the best frequency supported by the current display driver." OFF)
 option(SD_SPI0 "The display is always on SPI0.  Does the SD Card sit on the CS pin, or SPI1?" OFF)
@@ -422,4 +423,34 @@ if (BUILD_EXAMPLE)
         pico_enable_filesystem(example FS_INIT "pico-vfs/examples/fs_inits/fs_init_fat_sdcard.c")
     endif()
     pico_add_extra_outputs(example)
+endif()
+
+if (BUILD_IMAGE_EXAMPLE)
+    project(example_lite)
+    
+    add_executable(example_lite 
+        "example_lite/example.c"
+        "example_lite/bunnymark.c"
+        "example_lite/colours.c"
+        "example_lite/shapes.c"
+        "example_lite/example_assets.c"
+    )
+
+    # Explicit include directories for IntelliSense (INTERFACE properties don't propagate fully to IntelliSense)
+    # wrapper/include MUST be first so config.h and rlsw_pico.h are found before raylib.h
+    target_include_directories(example_lite PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/wrapper/include
+        ${CMAKE_CURRENT_LIST_DIR}/raylib/src
+        ${CMAKE_CURRENT_LIST_DIR}/raylib/src/external
+        ${CMAKE_CURRENT_LIST_DIR}/pico-vfs/include
+    )
+
+    target_link_libraries(example_lite PRIVATE 
+        pico_raylib
+    )
+
+    if(SD_CARD)
+        pico_enable_filesystem(example_lite FS_INIT "pico-vfs/examples/fs_inits/fs_init_fat_sdcard.c")
+    endif()
+    pico_add_extra_outputs(example_lite)
 endif()

@@ -4,7 +4,10 @@ target_sources(st7789 INTERFACE
     "st7789.c"
 )
 
-target_include_directories(st7789 INTERFACE ${CMAKE_CURRENT_LIST_DIR})
+target_include_directories(st7789 INTERFACE 
+${CMAKE_CURRENT_LIST_DIR}
+"${CMAKE_CURRENT_LIST_DIR}/.."
+)
 
 # pico-raylib already includes a lot.
 set(pico_libs 

@@ -1,6 +1,3 @@
-// Required for sleep and in-flash textures.
-#include "pico/stdlib.h" 
-
 // Memory reporting.
 #include "sfe_pico.h"
 
