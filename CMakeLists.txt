@@ -38,6 +38,7 @@ endif()
 option(BUILD_EXAMPLE "Build the main example that demonstrates everything possible." ON)
 option(USE_USB_CONSOLE_OUT "Wait until the USB is connected before going forward with InitWindow()" OFF)
 option(OVERCLOCK "Overclock the RP2350 to the best frequency supported by the current display driver." OFF)
+option(SD_SPI0 "The display is always on SPI0.  Does the SD Card sit on the CS pin, or SPI1?" OFF)
 
 enum_option(RAYLIB_DISPLAY 
     "Pimoroni_Display_Pack_2.8;Pimoroni_VGA_Demo;Pimoroni_DVI_Breakout;Pimoroni_Display_Pack_1.14;Waveshare_Pico_LCD_1.3;Adafruit_1.9_320x170" 
@@ -70,6 +71,15 @@ cmake_dependent_option(
     OFF # The below is true, this option is now configurable
     [[NOT RAYLIB_DISPLAY STREQUAL "Pimoroni_VGA_Demo"
     OR NOT RAYLIB_DISPLAY STREQUAL "Adafruit_1.9_320x170"]]
+    ON # The above is false, this option is now locked to ON
+)
+
+cmake_dependent_option(
+    SD_SPI0
+    "An SD card module is wired up." 
+    OFF # The below is true, this option is now configurable
+    [[NOT RAYLIB_DISPLAY STREQUAL "Adafruit_1.9_320x170"
+    OR NOT RAYLIB_DISPLAY STREQUAL "Pimoroni_VGA_Demo"]]
     ON # The above is false, this option is now locked to ON
 )
 
@@ -227,6 +237,11 @@ if (SD_CARD)
     list(APPEND raylib_defs
         SD_CARD
     )
+    if (SD_SPI0)
+        list(APPEND raylib_defs
+            SD_SPI0
+        )
+    endif()
 endif()
 
 if (USE_USB_CONSOLE_OUT)
@@ -379,7 +394,16 @@ target_compile_options(pico_raylib INTERFACE
 if (BUILD_EXAMPLE)
     project(example)
     
-    add_executable(example "example/example.c")
+    add_executable(example 
+        "example/example.c"
+        "example/bunnymark.c"
+        "example/shapes.c"
+        "example/waving_cubes.c"
+        "example/top_down_maze.c"
+        "example/fps_maze.c"
+        "example/colours.c"
+        "example/example_assets.c"
+    )
 
     # Explicit include directories for IntelliSense (INTERFACE properties don't propagate fully to IntelliSense)
     # wrapper/include MUST be first so config.h and rlsw_pico.h are found before raylib.h
